@@ -9,6 +9,7 @@ namespace ShatterlightStudios.Marketing
     ///  One disabled camera per Steam capsule, aimed at the same staged scene so each format gets its own framing
     /// instead of a crop. Renders in edit mode from the inspector (Tools > Shatterlight > Marketing > Create Capsule
     /// Rig makes it). Each camera can be framed from the Scene view or the Game view, and can include screen-space UI. Files go to Marketing/Capsules/&lt;time&gt;/Name_WxH.png, plus _actors.png cutouts.
+    /// Logo-only targets (Library Logo) write a trimmed transparent logo instead (<see cref="LogoCapture"/>).
     /// </summary>
     [MovedFrom(true, "ProfitOrPeril.Marketing", "ProfitOrPeril")]
     public class CapsuleRig : MonoBehaviour
@@ -32,6 +33,9 @@ namespace ShatterlightStudios.Marketing
             public List<Canvas> uiCanvases = new List<Canvas>();
             [Tooltip("Centre area Steam keeps clear of UI, as a fraction of the frame (0 = none). Drawn in the Scene view.")]
             public Vector2 safeArea;
+            [Tooltip("Library Logo: render only the UI Canvases on transparent, trimmed to the logo and sized to fit " +
+                     "width x height touching one side. Design the canvas in a Game view of width x height.")]
+            public bool logoOnly;
 
             public float Aspect => height > 0 ? (float)width / height : 1f;
         }
@@ -57,6 +61,9 @@ namespace ShatterlightStudios.Marketing
             if (target.camera == null)
                 return null;
 
+            if (target.logoOnly)
+                return LogoCapture.Capture(target.camera, target.width, target.height, folder, target.name, supersample, target.uiCanvases);
+
             string path = MarketingPaths.PathFor(folder, $"{target.name}_{target.width}x{target.height}", false);
             using (new ParticleFreeze(particleTime))
                 return ShotCapture.Capture(target.camera, target.width, target.height, path, supersample, target.actorCutout ? ActorMask : 0,
@@ -79,6 +86,9 @@ namespace ShatterlightStudios.Marketing
         {
             if (target.camera == null)
                 return null;
+
+            if (target.logoOnly)
+                return LogoCapture.Preview(target.camera, target.width, target.height, width, target.uiCanvases);
 
             int height = Mathf.Max(1, Mathf.RoundToInt(width / target.Aspect));
             using (new ParticleFreeze(particleTime))

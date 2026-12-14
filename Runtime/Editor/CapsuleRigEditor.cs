@@ -22,10 +22,15 @@ namespace ShatterlightStudios.Marketing.EditorTools
 
             EditorGUILayout.Space();
             EditorGUILayout.HelpBox("Frame each format on its own (don't crop one render). Render All writes a new folder under Marketing/Capsules. " +
-                                    "Logos and text go on in your image editor. Library Hero: no text, and keep the subject inside the red safe area.\n" +
+                                    "Library Hero: no text, and keep the subject inside the red safe area. " +
+                                    "Library Logo: only the logo canvas, rendered transparent and trimmed to fit 1280 x 720.\n" +
                                     "Frame From Game View copies the Game view camera (in play mode, the marketing fly cam) and refits FOV per format " +
                                     "with Game View Fit. Framing done in play mode is kept when you stop.\n" +
                                     "Include UI renders screen-space canvases (your logo) on top without post, and writes _ui.png.", MessageType.Info);
+
+            int missing = CapsuleRigFactory.MissingCount(rig);
+            if (missing > 0 && GUILayout.Button($"Add Missing Formats ({missing})", GUILayout.Height(24)))
+                CapsuleRigFactory.AddMissing(rig);
 
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -70,6 +75,12 @@ namespace ShatterlightStudios.Marketing.EditorTools
         {
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
+                if (t.logoOnly)
+                {
+                    DrawLogoTarget(rig, t);
+                    return;
+                }
+
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     EditorGUILayout.LabelField($"{t.name}   {t.width} x {t.height}", EditorStyles.boldLabel);
@@ -134,6 +145,34 @@ namespace ShatterlightStudios.Marketing.EditorTools
                     DrawOutline(safe, Color.red);
                 }
             }
+        }
+
+        // The camera's pose doesn't matter for a logo (the canvas fills its view), so no framing buttons
+        private void DrawLogoTarget(CapsuleRig rig, CapsuleRig.Target t)
+        {
+            EditorGUILayout.LabelField($"{t.name}   fits {t.width} x {t.height}, transparent, trimmed", EditorStyles.boldLabel);
+            if (t.uiCanvases.Count == 0)
+                EditorGUILayout.HelpBox("No UI Canvases set: every active screen-space canvas (HUD too) goes into the logo. " +
+                                        "Add just your logo canvas.", MessageType.Warning);
+
+            using (new EditorGUI.DisabledScope(t.camera == null))
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("Preview"))
+                    SetPreview(t.name, rig.Preview(t, PreviewWidth));
+                if (GUILayout.Button("Render"))
+                {
+                    string path = rig.Render(t, MarketingPaths.NewCapsuleFolder());
+                    if (path != null)
+                        EditorUtility.RevealInFinder(path);
+                }
+            }
+
+            if (!_previews.TryGetValue(t.name, out var texture) || texture == null)
+                return;
+
+            var rect = GUILayoutUtility.GetAspectRect(t.Aspect, GUILayout.MaxWidth(PreviewWidth));
+            EditorGUI.DrawTextureTransparent(rect, texture);
         }
 
         private void SetUi(CapsuleRig rig, System.Func<CapsuleRig.Target, bool> include)

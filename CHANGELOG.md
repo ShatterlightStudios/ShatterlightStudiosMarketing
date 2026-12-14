@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 - 2026-12-13
+- Capsule rig: new **Library_Header** format (920x430), separate from the store Header.
+- Capsule rig: new **Library_Logo** logo-only target (`CapsuleRig.Target.logoOnly`, `SteamFormats.Format.Logo`). It renders the UI canvases alone on transparent, trimmed to the logo and fitted to 1280x720 touching one side (`LogoCapture`). It re-renders at the final scale rather than resampling. The inspector previews it over a checkerboard.
+- Rig inspector: **Add Missing Formats** adds new formats to existing rigs. Each new target copies the framing, FOV and UI settings of a target with the same size.
+- `ShotCapture.RenderUi` takes `pixelScale` to render a layout at another resolution.
+
 ## 1.4.0 - 2026-11-11
 - Capsule rig: new **Particle Time** (default 2 s). Edit-mode renders and previews fast-forward every active particle system by that long first (`ParticleFreeze`), so fire, smoke and embers show up instead of rendering empty. Play mode is unchanged.
 

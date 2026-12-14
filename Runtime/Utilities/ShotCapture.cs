@@ -94,20 +94,24 @@ namespace ShatterlightStudios.Marketing
         /// <summary>
         ///  Screen-space canvases only (or just uiCanvases), laid out for width x height, over transparent, no post,
         /// as premultiplied linear colour in a half-float texture. Null when there is no canvas to draw.
+        /// pixelScale renders the same layout bigger or smaller (output is width x height times pixelScale).
         /// </summary>
-        public static Texture2D RenderUi(Camera camera, int width, int height, int supersample = 1, IList<Canvas> uiCanvases = null)
+        public static Texture2D RenderUi(Camera camera, int width, int height, int supersample = 1, IList<Canvas> uiCanvases = null,
+            float pixelScale = 1f)
         {
             if (!OverlayUiCapture.HasCanvases(uiCanvases))
                 return null;
 
-            supersample = ClampSupersample(width, height, supersample);
-            var full = RenderTexture.GetTemporary(width * supersample, height * supersample, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+            int outWidth = Mathf.Max(1, Mathf.RoundToInt(width * pixelScale));
+            int outHeight = Mathf.Max(1, Mathf.RoundToInt(height * pixelScale));
+            supersample = ClampSupersample(outWidth, outHeight, supersample);
+            var full = RenderTexture.GetTemporary(outWidth * supersample, outHeight * supersample, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
             full.filterMode = FilterMode.Bilinear;
             using (var ui = new OverlayUiCapture(camera, width, height, uiCanvases))
             using (new CameraOverride(camera, (float)width / height, ui.LayerMask))
                 Submit(camera, full);
 
-            return ReadBack(full, width, height, supersample, TextureFormat.RGBAHalf, true);
+            return ReadBack(full, outWidth, outHeight, supersample, TextureFormat.RGBAHalf, true);
         }
 
         private static int ClampSupersample(int width, int height, int supersample)
@@ -163,7 +167,8 @@ namespace ShatterlightStudios.Marketing
             beauty.Apply(false);
         }
 
-        private static Texture2D UiToStraightAlpha(Texture2D ui)
+        /// <summary>A RenderUi texture as a straight-alpha, sRGB-encoded RGBA32 texture ready for PNG (the caller destroys it).</summary>
+        internal static Texture2D UiToStraightAlpha(Texture2D ui)
         {
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             var u = ui.GetPixels();
